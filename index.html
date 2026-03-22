@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Photo Studio AI</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#f2f0eb;--surface:#fff;--border:#e0dbd2;
+      --text:#1a1916;--text2:#6b6860;
+      --accent:#2d5be3;--accent-light:#eaeffd;--accent-hover:#1e44c4;
+      --green:#1a7a4a;--green-bg:#e6f4ed;
+      --red:#c13535;--red-bg:#fbeaea;
+      --radius:14px;--shadow:0 2px 16px rgba(0,0,0,.07);
+    }
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:12px}
+    .logo{width:38px;height:38px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center}
+    .logo svg{width:22px;height:22px}
+    header h1{font-size:17px;font-weight:600}
+    header p{font-size:12px;color:var(--text2);margin-top:1px}
+    main{max-width:1140px;margin:0 auto;padding:22px 18px;display:grid;grid-template-columns:380px 1fr;gap:20px}
+
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+    .card-head{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+    .card-head h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text2)}
+    .badge{width:20px;height:20px;background:var(--accent);color:#fff;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+    .card-body{padding:16px}
+
+    /* Upload */
+    .upload-zone{border:2px dashed var(--border);border-radius:10px;padding:28px 14px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+    .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:var(--accent-light)}
+    .upload-zone.filled{border-style:solid;border-color:var(--accent);background:var(--accent-light)}
+    .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .upload-icon{font-size:28px;display:block;margin-bottom:6px}
+    .upload-zone p{font-size:13px;color:var(--text2)}
+    .upload-zone strong{color:var(--accent)}
+    .fname{font-size:12px;font-weight:600;color:var(--accent);margin-top:5px}
+
+    /* Category tabs */
+    .cat-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+    .cat-tab{padding:5px 12px;border:1.5px solid var(--border);border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:var(--surface);transition:all .15s;color:var(--text2)}
+    .cat-tab:hover{border-color:var(--accent);color:var(--accent)}
+    .cat-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+    /* Preset grid */
+    .preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:320px;overflow-y:auto;padding-right:2px}
+    .preset-grid::-webkit-scrollbar{width:4px}
+    .preset-grid::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+    .preset-btn{padding:9px 10px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;text-align:left;transition:all .15s}
+    .preset-btn:hover{border-color:var(--accent);background:var(--accent-light)}
+    .preset-btn.active{border-color:var(--accent);background:var(--accent-light)}
+    .preset-btn .pname{font-size:12px;font-weight:600;display:block;color:var(--text)}
+    .preset-btn .psize{font-size:11px;color:var(--text2);margin-top:1px;display:block}
+    .preset-btn .pratio{font-size:10px;font-weight:700;color:var(--accent);margin-top:3px;display:inline-block;background:var(--accent-light);border-radius:4px;padding:1px 5px}
+    .preset-btn.active .pratio{background:var(--accent);color:#fff}
+
+    /* Custom size */
+    #custom-row{display:none;gap:8px;margin-top:10px}
+    #custom-row.show{display:flex}
+    .mini-field{flex:1;display:flex;flex-direction:column;gap:3px}
+    .mini-field label{font-size:11px;color:var(--text2);font-weight:500}
+    .mini-field input{border:1px solid var(--border);border-radius:7px;padding:7px 8px;font-size:13px;outline:none}
+    .mini-field input:focus{border-color:var(--accent)}
+
+    .divider{height:1px;background:var(--border);margin:13px 0}
+    .slabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text2);margin-bottom:9px}
+
+    /* Color */
+    .color-row{display:flex;align-items:center;gap:10px}
+    .swatch{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);overflow:hidden;cursor:pointer;flex-shrink:0}
+    .swatch input[type="color"]{width:50px;height:50px;border:none;background:none;cursor:pointer;margin:-7px}
+    .hex-inp{flex:1;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:monospace;outline:none}
+    .hex-inp:focus{border-color:var(--accent)}
+    .cpills{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+    .cpill{width:24px;height:24px;border-radius:6px;border:2px solid transparent;cursor:pointer;transition:transform .15s}
+    .cpill:hover{transform:scale(1.15)}
+    .cpill.active{border-color:var(--accent)}
+
+    /* Copies */
+    .copies-row{display:flex;gap:6px;flex-wrap:wrap}
+    .copy-btn{padding:6px 13px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+    .copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .copy-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+    /* Format */
+    .fmt-row{display:flex;gap:7px}
+    .fmt-btn{flex:1;padding:8px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;text-align:center}
+    .fmt-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+    /* Buttons */
+    .btn-main{width:100%;margin-top:14px;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s}
+    .btn-main:hover:not(:disabled){background:var(--accent-hover)}
+    .btn-main:active:not(:disabled){transform:scale(.98)}
+    .btn-main:disabled{opacity:.55;cursor:not-allowed}
+    .btn-sec{width:100%;margin-top:8px;padding:10px;background:var(--surface);color:var(--accent);border:1.5px solid var(--accent);border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+    .btn-sec:hover:not(:disabled){background:var(--accent-light)}
+    .btn-sec:disabled{opacity:.5;cursor:not-allowed}
+
+    /* Right */
+    .right{display:flex;flex-direction:column;gap:13px}
+    .preview-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);min-height:460px;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden}
+    .ph{text-align:center;color:var(--text2)}
+    .ph svg{width:50px;height:50px;opacity:.2;margin-bottom:12px}
+    .ph p{font-size:13px}
+    #preview-img,#sheet-img{max-width:100%;max-height:580px;border-radius:6px;display:none;object-fit:contain}
+    #sheet-img{box-shadow:0 4px 24px rgba(0,0,0,.12)}
+
+    /* Overlay */
+    .overlay{position:absolute;inset:0;background:rgba(255,255,255,.93);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;border-radius:var(--radius)}
+    .overlay.on{display:flex}
+    .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .steps-list{display:flex;flex-direction:column;gap:5px}
+    .step-item{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+    .step-item.done{color:var(--green)}
+    .step-item.active{color:var(--accent);font-weight:600}
+
+    /* Pipeline */
+    .pipeline{display:flex}
+    .pipe{flex:1;text-align:center;font-size:11px;font-weight:600;color:var(--text2);padding:7px 4px;border-bottom:3px solid var(--border);transition:all .3s}
+    .pipe.active{color:var(--accent);border-color:var(--accent)}
+    .pipe.done{color:var(--green);border-color:var(--green)}
+
+    /* Alerts */
+    .alert{padding:10px 14px;border-radius:8px;font-size:13px;display:none;align-items:center;gap:6px}
+    .alert.ok{background:var(--green-bg);color:var(--green);display:flex}
+    .alert.err{background:var(--red-bg);color:var(--red);display:flex}
+
+    /* Download */
+    .btn-dl{display:none;width:100%;padding:12px;background:var(--green);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;transition:opacity .15s}
+    .btn-dl:hover{opacity:.9}
+    .btn-dl.show{display:block}
+
+    @media(max-width:760px){main{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="3"/>
+      <circle cx="8.5" cy="8.5" r="1.5"/>
+      <path d="M21 15l-5-5L5 21"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Photo Studio AI</h1>
+    <p>Auto background removal · face detection · smart crop · print sheet</p>
+  </div>
+</header>
+
+<main>
+  <div>
+    <!-- Upload -->
+    <div class="card">
+      <div class="card-head"><div class="badge">1</div><h2>Upload Photo</h2></div>
+      <div class="card-body">
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" accept="image/*"/>
+          <span class="upload-icon">📷</span>
+          <p><strong>Click to upload</strong> or drag & drop</p>
+          <p style="font-size:11px;margin-top:3px">Any photo — full body, half body, portrait</p>
+          <div class="fname" id="fname" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photo Type -->
+    <div class="card">
+      <div class="card-head"><div class="badge">2</div><h2>Document Type</h2></div>
+      <div class="card-body">
+        <div class="cat-tabs" id="cat-tabs"></div>
+        <div class="preset-grid" id="preset-grid"></div>
+        <div id="custom-row">
+          <div class="mini-field"><label>Width (mm)</label><input type="number" id="cw" value="35" min="10" max="200"/></div>
+          <div class="mini-field"><label>Height (mm)</label><input type="number" id="ch" value="45" min="10" max="300"/></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BG + Copies -->
+    <div class="card">
+      <div class="card-head"><div class="badge">3</div><h2>Background & Output</h2></div>
+      <div class="card-body">
+        <div class="slabel">Background Color</div>
+        <div class="color-row">
+          <div class="swatch" id="swatch"><input type="color" id="cpicker" value="#ffffff"/></div>
+          <input type="text" class="hex-inp" id="hexinp" value="#ffffff" maxlength="7"/>
+        </div>
+        <div class="cpills" id="cpills"></div>
+
+        <div class="divider"></div>
+        <div class="slabel">Copies on Sheet</div>
+        <div class="copies-row" id="copies-row"></div>
+
+        <div class="divider"></div>
+        <div class="slabel">Output Format</div>
+        <div class="fmt-row">
+          <button class="fmt-btn active" id="fmt-png" onclick="setFmt('PNG')">PNG</button>
+          <button class="fmt-btn" id="fmt-pdf" onclick="setFmt('PDF')">PDF</button>
+        </div>
+
+        <button class="btn-sec" id="btn-preview" disabled onclick="runPreview()">👁 Preview single photo</button>
+        <button class="btn-main" id="btn-process" disabled onclick="runProcess()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Generate Print Sheet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right preview -->
+  <div class="right">
+    <div class="preview-box" id="preview-box">
+      <div class="ph" id="ph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="M21 15l-5-5L5 21"/>
+        </svg>
+        <p>Your preview will appear here</p>
+        <p style="font-size:11px;margin-top:5px;opacity:.7">Face auto-detected · background removed · ratio applied</p>
+      </div>
+      <img id="preview-img" alt="Preview"/>
+      <img id="sheet-img" alt="Sheet"/>
+      <div class="overlay" id="overlay">
+        <div class="spinner"></div>
+        <div class="steps-list">
+          <div class="step-item" id="s1">⏳ Uploading...</div>
+          <div class="step-item" id="s2">⏳ AI removing background...</div>
+          <div class="step-item" id="s3">⏳ Detecting face...</div>
+          <div class="step-item" id="s4">⏳ Cropping to passport frame...</div>
+          <div class="step-item" id="s5">⏳ Generating print sheet...</div>
+        </div>
+      </div>
+    </div>
+    <div class="pipeline">
+      <div class="pipe" id="p1">Remove BG</div>
+      <div class="pipe" id="p2">Face Detect</div>
+      <div class="pipe" id="p3">Smart Crop</div>
+      <div class="pipe" id="p4">Print Sheet</div>
+    </div>
+    <div class="alert" id="al-ok"></div>
+    <div class="alert" id="al-err"></div>
+    <a class="btn-dl" id="btn-dl" download="photo_sheet.png">⬇️ Download Print Sheet</a>
+  </div>
+</main>
+
+<script>
+const API = '';  // empty = same host (works for localhost:8000 AND ngrok)
+
+// ── Presets with categories ────────────────────────────────────────────
+const PRESETS = [
+  // Indian
+  {id:'passport_india',      name:'Passport India',       flag:'🇮🇳', w:35,  h:45,  cat:'Indian'},
+  {id:'pan_card',            name:'PAN Card',             flag:'🇮🇳', w:25,  h:35,  cat:'Indian'},
+  {id:'aadhar_card',         name:'Aadhaar Card',         flag:'🇮🇳', w:35,  h:45,  cat:'Indian'},
+  {id:'driving_license_in',  name:'Driving License',      flag:'🇮🇳', w:35,  h:45,  cat:'Indian'},
+  {id:'voter_id',            name:'Voter ID',             flag:'🇮🇳', w:25,  h:32,  cat:'Indian'},
+  {id:'ration_card',         name:'Ration Card',          flag:'🇮🇳', w:25,  h:35,  cat:'Indian'},
+  {id:'railway_pass',        name:'Railway Pass',         flag:'🇮🇳', w:25,  h:30,  cat:'Indian'},
+  {id:'stamp_size',          name:'Stamp Size',           flag:'🇮🇳', w:25,  h:30,  cat:'Indian'},
+  // Visa
+  {id:'visa_schengen',       name:'Schengen Visa',        flag:'🇪🇺', w:35,  h:45,  cat:'Visa'},
+  {id:'visa_uk',             name:'UK Visa',              flag:'🇬🇧', w:35,  h:45,  cat:'Visa'},
+  {id:'visa_canada',         name:'Canada Visa',          flag:'🇨🇦', w:50,  h:70,  cat:'Visa'},
+  {id:'visa_australia',      name:'Australia Visa',       flag:'🇦🇺', w:35,  h:45,  cat:'Visa'},
+  {id:'visa_uae',            name:'UAE Visa',             flag:'🇦🇪', w:43,  h:55,  cat:'Visa'},
+  {id:'visa_china',          name:'China Visa',           flag:'🇨🇳', w:33,  h:48,  cat:'Visa'},
+  // Passport
+  {id:'passport_us',         name:'Passport US',          flag:'🇺🇸', w:51,  h:51,  cat:'Passport'},
+  {id:'passport_uk',         name:'Passport UK',          flag:'🇬🇧', w:35,  h:45,  cat:'Passport'},
+  {id:'passport_canada',     name:'Passport Canada',      flag:'🇨🇦', w:50,  h:70,  cat:'Passport'},
+  {id:'passport_australia',  name:'Passport Australia',   flag:'🇦🇺', w:35,  h:45,  cat:'Passport'},
+  {id:'passport_uae',        name:'Passport UAE',         flag:'🇦🇪', w:43,  h:55,  cat:'Passport'},
+  // ID
+  {id:'id_card',             name:'ID Card',              flag:'🪪',  w:25,  h:35,  cat:'ID & Other'},
+  {id:'company_id',          name:'Company ID',           flag:'🪪',  w:30,  h:40,  cat:'ID & Other'},
+  {id:'school_id',           name:'School / College ID',  flag:'🎓',  w:25,  h:35,  cat:'ID & Other'},
+  {id:'atm_photo',           name:'Bank / ATM Form',      flag:'🏦',  w:28,  h:35,  cat:'ID & Other'},
+  {id:'custom',              name:'Custom Size',          flag:'✏️',  w:null,h:null, cat:'ID & Other'},
+];
+
+const CATS = ['All', 'Indian', 'Visa', 'Passport', 'ID & Other'];
+let selectedCat = 'All';
+let selectedPreset = 'passport_india';
+let selectedCopies = 8;
+let selectedFmt = 'PNG';
+let selectedFile = null;
+let dlUrl = null;
+
+
+
+
+// ── Build category tabs ───────────────────────────────────────────────
+const tabsEl = document.getElementById('cat-tabs');
+CATS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'cat-tab' + (c === selectedCat ? ' active' : '');
+  b.textContent = c;
+  b.onclick = () => {
+    selectedCat = c;
+    document.querySelectorAll('.cat-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    buildGrid();
+  };
+  tabsEl.appendChild(b);
+});
+
+// ── Build preset grid ─────────────────────────────────────────────────
+function buildGrid() {
+  const grid = document.getElementById('preset-grid');
+  grid.innerHTML = '';
+  const filtered = selectedCat === 'All' ? PRESETS : PRESETS.filter(p => p.cat === selectedCat);
+  filtered.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn' + (p.id === selectedPreset ? ' active' : '');
+    btn.innerHTML = `<span class="pname">${p.flag} ${p.name}</span><span class="psize">${p.w?p.w+'×'+p.h+' mm':'Enter custom size'}</span>`;
+    btn.onclick = () => selectPreset(p.id, btn);
+    grid.appendChild(btn);
+  });
+}
+buildGrid();
+
+function selectPreset(id, btn) {
+  selectedPreset = id;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('custom-row').classList.toggle('show', id === 'custom');
+}
+
+// ── Colors ────────────────────────────────────────────────────────────
+const COLORS = [
+  {hex:'#ffffff', label:'White'},
+  {hex:'#d6e4f7', label:'Passport Blue'},
+  {hex:'#f0f0f0', label:'Light Gray'},
+  {hex:'#e3f2fd', label:'Sky Blue'},
+  {hex:'#e8f5e9', label:'Mint'},
+  {hex:'#fff9c4', label:'Cream'},
+  {hex:'#fce4ec', label:'Blush'},
+  {hex:'#000000', label:'Black'},
+];
+const pillsEl = document.getElementById('cpills');
+COLORS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'cpill' + (c.hex === '#ffffff' ? ' active' : '');
+  b.style.background = c.hex;
+  if(c.hex === '#ffffff') b.style.boxShadow = 'inset 0 0 0 1px #ccc';
+  b.title = c.label;
+  b.onclick = () => setColor(c.hex, b);
+  pillsEl.appendChild(b);
+});
+// Default to white
+setColor('#ffffff', pillsEl.children[0]);
+
+function setColor(hex, btn) {
+  document.getElementById('cpicker').value = hex;
+  document.getElementById('hexinp').value = hex;
+  document.getElementById('swatch').style.background = hex;
+  document.querySelectorAll('.cpill').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+document.getElementById('cpicker').oninput = e => {
+  document.getElementById('hexinp').value = e.target.value;
+  document.getElementById('swatch').style.background = e.target.value;
+};
+document.getElementById('hexinp').oninput = e => {
+  if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)){
+    document.getElementById('cpicker').value = e.target.value;
+    document.getElementById('swatch').style.background = e.target.value;
+  }
+};
+
+// ── Copies ────────────────────────────────────────────────────────────
+const copiesEl = document.getElementById('copies-row');
+[4,6,8,10,12,16].forEach(n => {
+  const b = document.createElement('button');
+  b.className = 'copy-btn' + (n === 8 ? ' active' : '');
+  b.textContent = n;
+  b.onclick = () => {
+    document.querySelectorAll('.copy-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    selectedCopies = n;
+  };
+  copiesEl.appendChild(b);
+});
+
+function setFmt(f) {
+  selectedFmt = f;
+  document.getElementById('fmt-png').classList.toggle('active', f==='PNG');
+  document.getElementById('fmt-pdf').classList.toggle('active', f==='PDF');
+}
+
+// ── File upload ────────────────────────────────────────────────────────
+document.getElementById('file-input').onchange = e => onFile(e.target.files[0]);
+const uz = document.getElementById('upload-zone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); onFile(e.dataTransfer.files[0]); });
+
+function onFile(f) {
+  if(!f) return;
+  selectedFile = f;
+  uz.classList.add('filled');
+  const fn = document.getElementById('fname');
+  fn.textContent = f.name; fn.style.display = 'block';
+  document.getElementById('btn-process').disabled = false;
+  document.getElementById('btn-preview').disabled = false;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('preview-img');
+    img.src = e.target.result; img.style.display = 'block';
+    document.getElementById('ph').style.display = 'none';
+    document.getElementById('sheet-img').style.display = 'none';
+  };
+  reader.readAsDataURL(f);
+}
+
+function buildFD(forPreview=false) {
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('preset', selectedPreset);
+  fd.append('bg_color', document.getElementById('hexinp').value);
+  fd.append('custom_w_mm', document.getElementById('cw').value);
+  fd.append('custom_h_mm', document.getElementById('ch').value);
+  if(!forPreview){ fd.append('copies', selectedCopies); fd.append('dpi', 300); fd.append('output_format', selectedFmt); }
+  return fd;
+}
+
+// ── Progress ──────────────────────────────────────────────────────────
+const STEPS = [['s1','p1'],['s2','p1'],['s3','p2'],['s4','p3'],['s5','p4']];
+const LABELS = ['Uploading...','AI removing background...','Detecting face...','Cropping to frame...','Generating sheet...'];
+let stepTimer = null;
+
+function startProgress() {
+  document.getElementById('overlay').classList.add('on');
+  STEPS.forEach(([sid],i) => {
+    const el = document.getElementById(sid);
+    el.className = 'step-item' + (i===0?' active':'');
+    el.textContent = '⏳ ' + LABELS[i];
+  });
+  ['p1','p2','p3','p4'].forEach(id => document.getElementById(id).className='pipe');
+  clearAlerts();
+  let cur = 0;
+  stepTimer = setInterval(() => {
+    if(cur>0){
+      document.getElementById(STEPS[cur-1][0]).className='step-item done';
+      document.getElementById(STEPS[cur-1][0]).textContent='✅ '+LABELS[cur-1];
+      document.getElementById(STEPS[cur-1][1]).className='pipe done';
+    }
+    if(cur<STEPS.length){
+      document.getElementById(STEPS[cur][0]).className='step-item active';
+      document.getElementById(STEPS[cur][1]).className='pipe active';
+      cur++;
+    }
+  }, 950);
+}
+function stopProgress(ok) {
+  clearInterval(stepTimer);
+  document.getElementById('overlay').classList.remove('on');
+  if(ok) STEPS.forEach(([sid,pid]) => {
+    document.getElementById(sid).className='step-item done';
+    document.getElementById(pid).className='pipe done';
+  });
+}
+function clearAlerts() {
+  document.getElementById('al-ok').className='alert';
+  document.getElementById('al-err').className='alert';
+}
+function showAlert(type, msg) {
+  clearAlerts();
+  const el = document.getElementById(type==='ok'?'al-ok':'al-err');
+  el.textContent = msg;
+  el.className = 'alert '+type;
+}
+
+async function runPreview() {
+  if(!selectedFile) return;
+  const btn = document.getElementById('btn-preview');
+  btn.disabled = true; btn.textContent = 'Processing...';
+  clearAlerts();
+  try {
+    const res = await fetch(`${API}/preview`, {method:'POST', body:buildFD(true)});
+    if(!res.ok) throw new Error((await res.json()).error);
+    const url = URL.createObjectURL(await res.blob());
+    const img = document.getElementById('preview-img');
+    img.src=url; img.style.display='block';
+    document.getElementById('ph').style.display='none';
+    document.getElementById('sheet-img').style.display='none';
+    const p = PRESETS.find(x=>x.id===selectedPreset);
+    showAlert('ok', `✅ Done! ${p.flag} ${p.name} · ${p.w?p.w+'×'+p.h+' mm':''} — ready to generate sheet`);
+  } catch(e) {
+    showAlert('err', '❌ '+e.message+' — is backend running?');
+  }
+  btn.disabled=false; btn.textContent='👁 Preview single photo';
+}
+
+async function runProcess() {
+  if(!selectedFile) return;
+  const btn = document.getElementById('btn-process');
+  btn.disabled=true;
+  document.getElementById('btn-dl').classList.remove('show');
+  startProgress();
+  try {
+    const res = await fetch(`${API}/process`, {method:'POST', body:buildFD()});
+    if(!res.ok) throw new Error((await res.json()).error);
+    const blob = await res.blob();
+    const ext = selectedFmt==='PDF'?'pdf':'png';
+    if(dlUrl) URL.revokeObjectURL(dlUrl);
+    dlUrl = URL.createObjectURL(blob);
+    const dl = document.getElementById('btn-dl');
+    dl.href=dlUrl; dl.download=`photo_sheet.${ext}`; dl.classList.add('show');
+    if(selectedFmt!=='PDF'){
+      const si = document.getElementById('sheet-img');
+      si.src=dlUrl; si.style.display='block';
+      document.getElementById('preview-img').style.display='none';
+      document.getElementById('ph').style.display='none';
+    }
+    stopProgress(true);
+    const p = PRESETS.find(x=>x.id===selectedPreset);
+    showAlert('ok', `🎉 ${selectedCopies} copies · ${p.flag} ${p.name} · A4 @ 300 DPI — ready to print!`);
+  } catch(e) {
+    stopProgress(false);
+    showAlert('err', '❌ '+e.message);
+  }
+  btn.disabled=false;
+}
+</script>
+</body>
+</html>
